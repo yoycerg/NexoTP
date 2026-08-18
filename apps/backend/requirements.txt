@@ -1,0 +1,13 @@
+fastapi
+pymysql
+psycopg[binary]
+uvicorn[standard]
+a2wsgi
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Werkzeug
+gunicorn
+reportlab
+requests
+beautifulsoup4

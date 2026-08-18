@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f5">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body {% if mostrar_onboarding %}data-onboarding-new-user="1"{% endif %}>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span>N</span>{{ app_name }}</a>
+    <nav class="nav-links" id="site-navigation" aria-label="Navegacion principal">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('feed') }}">Feed</a>
+        <a href="{{ url_for('postulado') }}">Postulado</a>
+        <a href="{{ url_for('practicas') }}">Practicas</a>
+        <a href="{{ url_for('mentoria') }}">Mentoria</a>
+        <a href="{{ url_for('mensajes_usuario') }}">Mensajes</a>
+        <a href="{{ url_for('mapa') }}">Mapa</a>
+        <a href="{{ url_for('empresas') }}">Empresas</a>
+        <a href="{{ url_for('perfil') }}">Perfil</a>
+      {% elif empresa_actual %}
+        <a href="{{ url_for('empresa_panel') }}">Panel</a>
+        <a href="{{ url_for('nueva_oferta') }}">Publicar</a>
+        <a href="{{ url_for('mensajes_empresa') }}">Mensajes</a>
+        <a href="{{ url_for('empresa_mentoria') }}">Mentoria</a>
+        <a href="{{ url_for('empresa_practicas') }}">Practicas</a>
+      {% elif institucion_actual %}
+        <a href="{{ url_for('institucion_panel') }}">Impacto</a>
+      {% else %}
+        <a href="{{ url_for('faq') }}">FAQ</a>
+        <a href="{{ url_for('empresa_login') }}">Empresas</a>
+        <a href="{{ url_for('institucion_login') }}">Liceo</a>
+        <a href="{{ url_for('login') }}">Ingresar</a>
+      {% endif %}
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-controls="site-navigation" aria-expanded="false">
+        <span class="nav-toggle-lines" aria-hidden="true"></span>
+        <span class="visually-hidden">Abrir menu</span>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle title="Cambiar tema" aria-label="Cambiar tema">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+      {% if current_user.is_authenticated %}
+        <a class="icon-btn notification-link" href="{{ url_for('notificaciones') }}" title="Notificaciones" aria-label="Notificaciones">
+          <span class="bell-icon" aria-hidden="true">&#128276;</span>
+          <span class="badge" data-notification-badge {% if notificaciones_pendientes == 0 %}hidden{% endif %}>{{ notificaciones_pendientes }}</span>
+        </a>
+        <a class="btn btn-secondary" href="{{ url_for('logout') }}">Salir</a>
+      {% elif empresa_actual or institucion_actual %}
+        <a class="btn btn-secondary" href="{{ url_for('logout') }}">Salir</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('registro') }}">Crear perfil</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if current_user.is_authenticated and not current_user.email_verificado %}
+    <div class="page verification-notice" role="status">
+      <div><strong>Correo pendiente de verificacion</strong><p class="muted mini">Verificalo para postular y enviar mensajes.</p></div>
+      <form method="post" action="{{ url_for('reenviar_verificacion') }}"><button class="btn btn-secondary">Reenviar enlace</button></form>
+    </div>
+  {% elif empresa_actual and not empresa_actual.email_verificado %}
+    <div class="page verification-notice" role="status">
+      <div><strong>Correo empresarial pendiente</strong><p class="muted mini">Debes verificarlo antes de solicitar la aprobacion.</p></div>
+      <form method="post" action="{{ url_for('reenviar_verificacion') }}"><button class="btn btn-secondary">Reenviar enlace</button></form>
+    </div>
+  {% endif %}
+
+  {% if current_user.is_authenticated and not current_user.rut %}
+    <div class="page verification-notice" role="status">
+      <div><strong>RUT pendiente</strong><p class="muted mini">Registralo para postular y enviar mensajes.</p></div>
+      <a class="btn btn-secondary" href="{{ url_for('editar_perfil') }}">Completar RUT</a>
+    </div>
+  {% endif %}
+
+  <main id="contenido-principal">{% block content %}{% endblock %}</main>
+
+  {% if current_user.is_authenticated and mostrar_onboarding %}
+    <div class="onboarding-overlay" data-onboarding-overlay hidden></div>
+    <section class="onboarding-card" data-onboarding-card hidden aria-live="polite">
+      <div class="onboarding-head">
+        <div>
+          <p class="eyebrow">Guia inicial</p>
+          <h2 data-onboarding-title>Bienvenido a {{ app_name }}</h2>
+        </div>
+        <button class="icon-btn" type="button" data-onboarding-skip title="Saltar guia" aria-label="Saltar guia">x</button>
+      </div>
+      <p class="muted" data-onboarding-copy></p>
+      <div class="onboarding-progress" data-onboarding-progress></div>
+      <div class="onboarding-actions">
+        <button class="btn btn-secondary" type="button" data-onboarding-prev>Anterior</button>
+        <a class="btn btn-secondary" href="#" data-onboarding-link hidden>Ir ahora</a>
+        <button class="btn btn-primary" type="button" data-onboarding-next>Siguiente</button>
+      </div>
+      <button class="btn btn-light btn-wide" type="button" data-onboarding-skip>Saltarlo por ahora</button>
+    </section>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
